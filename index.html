@@ -1,0 +1,664 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07382f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sibha">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>سُبْحَة | عداد وأذكار</title>
+
+<style>
+:root{
+ --bg:#062f29;
+ --panel:#0c4036;
+ --gold:#d9bd79;
+ --gold2:#f1dfad;
+ --text:#fff8e8;
+ --muted:#c2c9b9;
+ --line:#927d4d;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Tahoma,Arial,sans-serif;
+ background:radial-gradient(circle at top,#526046,#103e34 40%,#042820 100%);
+ color:var(--text);
+ min-height:100vh;
+}
+body.light{
+ --bg:#f4f0e4;
+ --panel:#fffdf6;
+ --gold:#a27b36;
+ --gold2:#78591f;
+ --text:#243d32;
+ --muted:#6b7568;
+ --line:#c9b98e;
+ background:#f4f0e4;
+}
+button,input,textarea,select{font-family:inherit}
+button{cursor:pointer}
+.app{max-width:540px;margin:auto;padding:15px 14px 40px}
+header{text-align:center;padding:22px 5px}
+.logo{
+ font-size:45px;font-weight:bold;color:var(--gold2);
+ text-shadow:0 3px 15px #0006;
+}
+.subtitle{font-size:13px;color:var(--muted);margin-top:7px}
+nav{
+ display:grid;grid-template-columns:repeat(3,1fr);
+ gap:7px;margin-bottom:15px;
+}
+nav button,.btn{
+ border:1px solid var(--line);
+ background:var(--panel);color:var(--text);
+ border-radius:13px;padding:12px 7px;font-size:14px;
+}
+nav button.active,.primary{
+ background:linear-gradient(135deg,var(--gold2),var(--gold));
+ color:#17382e;font-weight:bold;border:0;
+}
+.page{display:none}
+.page.active{display:block}
+.card{
+ background:var(--panel);
+ border:1px solid var(--line);
+ border-radius:22px;padding:17px;
+ margin-bottom:14px;
+ box-shadow:0 8px 25px #0002;
+}
+h2{color:var(--gold2);font-size:19px;margin:0 0 15px}
+h3{color:var(--gold2);font-size:16px}
+.counter{text-align:center;padding:14px 0}
+.dhikr{
+ font-size:25px;line-height:1.9;
+ min-height:85px;display:grid;place-items:center;
+}
+.number{
+ font-size:65px;color:var(--gold2);
+ font-weight:bold;font-variant-numeric:tabular-nums;
+}
+.goaltext{font-size:13px;color:var(--muted);margin:8px}
+.progress{
+ height:8px;background:#8884;border-radius:20px;
+ overflow:hidden;margin:15px 5px;
+}
+.progress div{
+ height:100%;width:0%;
+ background:linear-gradient(90deg,var(--gold),var(--gold2));
+ transition:.2s;
+}
+.tap{
+ width:180px;height:180px;border-radius:50%;
+ border:8px solid var(--gold);
+ background:radial-gradient(circle at 35% 25%,#28705a,#07362d);
+ color:#f5e5b5;font-size:27px;font-weight:bold;
+ box-shadow:0 10px 30px #0006,inset 0 0 0 3px #fff3;
+ margin:15px auto;display:block;
+}
+.tap:active{transform:scale(.96)}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.btn{margin:4px 0}
+input,textarea,select{
+ width:100%;padding:12px;border-radius:11px;
+ border:1px solid var(--line);
+ background:var(--bg);color:var(--text);
+ margin:6px 0;
+}
+textarea{min-height:85px;resize:vertical}
+.item{
+ padding:14px;margin:8px 0;
+ border:1px solid var(--line);
+ border-radius:14px;background:var(--bg);
+}
+.item strong{display:block;color:var(--gold2);margin-bottom:8px;font-size:17px}
+.item p{line-height:2;margin:5px 0;color:var(--text)}
+.small{font-size:12px;color:var(--muted)}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.actions button{flex:1;min-width:75px}
+.stat{
+ display:flex;justify-content:space-between;
+ border-bottom:1px solid var(--line);
+ padding:12px 3px;
+}
+.stat strong{color:var(--gold2)}
+.hidden{display:none!important}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+.toast{
+ position:fixed;bottom:20px;left:50%;
+ transform:translateX(-50%);
+ background:var(--gold2);color:#17382e;
+ padding:12px 20px;border-radius:30px;
+ opacity:0;transition:.2s;pointer-events:none;
+ z-index:10;white-space:nowrap;
+}
+.toast.show{opacity:1}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header>
+ <div class="logo">سُبْحَة</div>
+ <div class="subtitle">عداد وأذكار • بذكر الله تطمئن القلوب</div>
+</header>
+
+<nav>
+ <button class="active" onclick="showPage('counter',this)">السبحة</button>
+ <button onclick="showPage('adhkar',this)">الأذكار</button>
+ <button onclick="showPage('duas',this)">الأدعية</button>
+ <button onclick="showPage('stats',this)">إحصائياتي</button>
+ <button onclick="showPage('favorites',this)">المفضلة</button>
+ <button onclick="showPage('settings',this)">المزيد</button>
+</nav>
+
+<!-- صفحة العداد -->
+<section id="counter" class="page active">
+
+<div class="card">
+ <h2>عداد التسبيح</h2>
+
+ <label>اختر الذكر</label>
+ <select id="dhikrSelect" onchange="changeDhikr()">
+  <option>أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ</option>
+  <option>سُبْحَانَ اللَّهِ</option>
+  <option>الْحَمْدُ لِلَّهِ</option>
+  <option>اللَّهُ أَكْبَرُ</option>
+  <option>لَا إِلَهَ إِلَّا اللَّهُ</option>
+  <option>سُبْحَانَ اللَّهِ وَبِحَمْدِهِ</option>
+  <option>لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ</option>
+  <option>اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ</option>
+ </select>
+
+ <div class="counter">
+  <div class="dhikr" id="currentDhikr">أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ</div>
+  <div class="number" id="count">0</div>
+  <div class="goaltext" id="goalText">الهدف: 100</div>
+  <button class="tap" onclick="addCount()">سَبِّح</button>
+  <div class="progress"><div id="bar"></div></div>
+  <div class="small" id="progressText">0 من 100</div>
+ </div>
+
+ <div class="row">
+  <button class="btn" onclick="undo()">تراجع</button>
+  <button class="btn" onclick="resetCount()">تصفير الجلسة</button>
+ </div>
+
+ <h3>حدد هدفك</h3>
+ <div class="row">
+  <button class="btn" onclick="setGoal(33)">33</button>
+  <button class="btn" onclick="setGoal(100)">100</button>
+  <button class="btn" onclick="setGoal(300)">300</button>
+  <button class="btn" onclick="setGoal(1000)">1000</button>
+ </div>
+
+ <label>أدخل هدفاً خاصاً</label>
+ <div class="row">
+  <input id="customGoal" type="number" min="1" placeholder="عدد التسبيحات">
+  <button class="btn primary" onclick="customGoal()">تحديد</button>
+ </div>
+</div>
+
+<div class="card">
+ <h2>ملخص وردك</h2>
+ <div class="stat"><span>إجمالي التسبيحات</span><strong id="total">0</strong></div>
+ <div class="stat"><span>تسبيحات اليوم</span><strong id="today">0</strong></div>
+</div>
+</section>
+
+<!-- صفحة الأذكار -->
+<section id="adhkar" class="page">
+ <div class="card">
+  <h2>الأذكار اليومية</h2>
+  <button class="btn primary" onclick="renderCategory('أذكار الصباح')">أذكار الصباح</button>
+  <button class="btn primary" onclick="renderCategory('أذكار المساء')">أذكار المساء</button>
+  <button class="btn primary" onclick="renderCategory('أذكار النوم')">أذكار النوم</button>
+  <button class="btn primary" onclick="renderCategory('أذكار الاستيقاظ')">أذكار الاستيقاظ</button>
+  <button class="btn primary" onclick="renderCategory('أذكار متنوعة')">أذكار متنوعة</button>
+ </div>
+ <div id="adhkarList"></div>
+</section>
+
+<!-- صفحة الأدعية -->
+<section id="duas" class="page">
+ <div class="card">
+  <h2>الأدعية والاستغفار</h2>
+  <div id="duaList"></div>
+  <button class="btn primary" onclick="addNew('dua')">+ إضافة دعاء جديد</button>
+ </div>
+</section>
+
+<!-- صفحة الإحصائيات -->
+<section id="stats" class="page">
+ <div class="card">
+  <h2>إحصائياتك</h2>
+  <div class="stat"><span>الإجمالي الكلي</span><strong id="sTotal">0</strong></div>
+  <div class="stat"><span>اليوم</span><strong id="sToday">0</strong></div>
+  <div class="stat"><span>آخر سبعة أيام</span><strong id="sWeek">0</strong></div>
+  <div class="stat"><span>هذا الشهر</span><strong id="sMonth">0</strong></div>
+  <h3>آخر سبعة أيام</h3>
+  <div id="weekList"></div>
+  <button class="btn primary" onclick="shareStats()">مشاركة إحصائياتي</button>
+  <button class="btn" onclick="resetStats()">مسح الإحصائيات</button>
+ </div>
+</section>
+
+<!-- المفضلة -->
+<section id="favorites" class="page">
+ <div class="card">
+  <h2>الأذكار المفضلة</h2>
+  <div id="favoriteList"></div>
+ </div>
+</section>
+
+<!-- الإعدادات -->
+<section id="settings" class="page">
+
+ <div class="card">
+  <h2>إعدادات التطبيق</h2>
+
+  <button class="btn primary" onclick="toggleTheme()">تغيير الوضع الليلي والنهاري</button>
+
+  <h3>التذكيرات</h3>
+  <label>وقت أذكار الصباح</label>
+  <input type="time" id="morningTime" value="07:00">
+
+  <label>وقت أذكار المساء</label>
+  <input type="time" id="eveningTime" value="17:00">
+
+  <button class="btn primary" onclick="saveReminder()">حفظ أوقات التذكير</button>
+  <button class="btn" onclick="enableNotifications()">تفعيل الإشعارات</button>
+
+  <p class="small">تعمل التنبيهات أثناء بقاء التطبيق مفتوحاً في المتصفح. لا تضمن هذه النسخة إرسال تنبيهات عند إغلاق الصفحة.</p>
+ </div>
+
+ <div class="card">
+  <h2>إضافة محتوى جديد</h2>
+  <button class="btn primary" onclick="addNew('dhikr')">إضافة ذكر جديد</button>
+  <button class="btn primary" onclick="addNew('dua')">إضافة دعاء جديد</button>
+  <button class="btn" onclick="exportData()">تصدير نسخة احتياطية</button>
+  <input type="file" id="importFile" accept=".json" onchange="importData(event)">
+ </div>
+
+ <div class="card">
+  <h2>عن التطبيق</h2>
+  <div style="text-align:center;line-height:2">
+   <div style="font-size:35px;color:var(--gold2)">سُبْحَة</div>
+   تطبيق يساعدك على المحافظة على الذكر والاستغفار وقراءة الأذكار والأدعية ومتابعة وردك اليومي.
+   <hr style="border-color:var(--line)">
+   <strong style="color:var(--gold2)">إعداد وتطوير التطبيق</strong>
+   <div style="font-size:22px;font-weight:bold">عبيد عمر باطويح ☺️</div>
+   شكراً لاستخدامكم سُبْحَة، جعل الله أوقاتكم عامرة بذكره.
+  </div>
+ </div>
+</section>
+
+<footer>
+ سُبْحَة • رفيق الذكر والطمأنينة 🌿
+ <br>إعداد وتطوير عبيد عمر باطويح
+</footer>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const KEY="sibha_complete_v1";
+
+const defaults={
+ count:0,total:0,goal:100,
+ selected:"أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ",
+ theme:"dark",history:{},favorites:[],
+ customDhikr:[],customDuas:[],
+ morningTime:"07:00",eveningTime:"17:00"
+};
+
+let data={...defaults};
+
+try{
+ const saved=JSON.parse(localStorage.getItem(KEY)||"{}");
+ data={...defaults,...saved};
+}catch(e){}
+
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(data));
+}
+
+function todayKey(){
+ const d=new Date();
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+
+function toast(msg){
+ const t=document.getElementById("toast");
+ t.textContent=msg;
+ t.classList.add("show");
+ setTimeout(()=>t.classList.remove("show"),2000);
+}
+
+function showPage(id,btn){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+ if(btn)btn.classList.add("active");
+ if(id==="stats")renderStats();
+ if(id==="favorites")renderFavorites();
+ if(id==="duas")renderDuas();
+}
+
+function update(){
+ document.getElementById("count").textContent=data.count;
+ document.getElementById("total").textContent=data.total;
+ document.getElementById("today").textContent=data.history[todayKey()]||0;
+ document.getElementById("currentDhikr").textContent=data.selected;
+ document.getElementById("goalText").textContent="الهدف: "+data.goal;
+ document.getElementById("progressText").textContent=data.count+" من "+data.goal;
+ document.getElementById("bar").style.width=Math.min(100,data.count/data.goal*100)+"%";
+ document.getElementById("dhikrSelect").value=data.selected;
+ save();
+}
+
+function addCount(){
+ data.count++;
+ data.total++;
+ const k=todayKey();
+ data.history[k]=(data.history[k]||0)+1;
+ update();
+ if(data.count===data.goal)toast("ما شاء الله! وصلت إلى هدفك 🌿");
+}
+
+function undo(){
+ if(data.count>0){
+  data.count--;
+  data.total=Math.max(0,data.total-1);
+  const k=todayKey();
+  data.history[k]=Math.max(0,(data.history[k]||0)-1);
+  update();
+ }
+}
+
+function resetCount(){
+ if(confirm("إعادة عداد الجلسة؟")){
+  data.count=0;
+  update();
+ }
+}
+
+function setGoal(n){
+ data.goal=n;
+ update();
+}
+
+function customGoal(){
+ const n=Number(document.getElementById("customGoal").value);
+ if(n>0){setGoal(n);toast("تم تحديد الهدف");}
+}
+
+function changeDhikr(){
+ data.selected=document.getElementById("dhikrSelect").value;
+ update();
+}
+
+function toggleTheme(){
+ document.body.classList.toggle("light");
+ data.theme=document.body.classList.contains("light")?"light":"dark";
+ save();
+}
+
+const morning=[
+ ["آية الكرسي","اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ.","مرة واحدة"],
+ ["سورة الإخلاص","قُلْ هُوَ اللَّهُ أَحَدٌ ۝ اللَّهُ الصَّمَدُ ۝ لَمْ يَلِدْ وَلَمْ يُولَدْ ۝ وَلَمْ يَكُن لَهُ كُفُوًا أَحَدٌ.","3 مرات"],
+ ["سورة الفلق","قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ مِنْ شَرِّ مَا خَلَقَ وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ.","3 مرات"],
+ ["سورة الناس","قُلْ أَعُوذُ بِرَبِّ النَّاسِ مَلِكِ النَّاسِ إِلَٰهِ النَّاسِ مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ مِنَ الْجِنَّةِ وَالنَّاسِ.","3 مرات"],
+ ["دعاء الصباح","أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ.","مرة"],
+ ["دعاء التوكل","اللَّهُمَّ بِكَ أَصْبَحْنَا وَبِكَ أَمْسَيْنَا وَبِكَ نَحْيَا وَبِكَ نَمُوتُ وَإِلَيْكَ النُّشُورُ.","مرة"],
+ ["سيد الاستغفار","اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي؛ فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ.","مرة"]
+];
+
+const evening=[
+ ["آية الكرسي",morning[0][1],"مرة واحدة"],
+ ["سورة الإخلاص",morning[1][1],"3 مرات"],
+ ["سورة الفلق",morning[2][1],"3 مرات"],
+ ["سورة الناس",morning[3][1],"3 مرات"],
+ ["دعاء المساء","أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ.","مرة"],
+ ["دعاء التوكل","اللَّهُمَّ بِكَ أَمْسَيْنَا وَبِكَ أَصْبَحْنَا وَبِكَ نَحْيَا وَبِكَ نَمُوتُ وَإِلَيْكَ الْمَصِيرُ.","مرة"],
+ ["سيد الاستغفار",morning[6][1],"مرة"]
+];
+
+const sleep=[
+ ["دعاء النوم","بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا.","مرة"],
+ ["دعاء النوم","اللَّهُمَّ قِنِي عَذَابَكَ يَوْمَ تَبْعَثُ عِبَادَكَ.","مرة"]
+];
+
+const wake=[
+ ["دعاء الاستيقاظ","الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ.","مرة"]
+];
+
+const duas=[
+ ["سيد الاستغفار",morning[6][1]],
+ ["دعاء التوبة","رَبِّ اغْفِرْ لِي وَتُبْ عَلَيَّ إِنَّكَ أَنْتَ التَّوَّابُ الرَّحِيمُ."],
+ ["دعاء الخير","رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ."],
+ ["دعاء تفريج الهم","اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ وَالْعَجْزِ وَالْكَسَلِ وَالْجُبْنِ وَالْبُخْلِ."],
+ ["دعاء جامع","اللَّهُمَّ إِنِّي أَسْأَلُكَ الْهُدَى وَالتُّقَى وَالْعَفَافَ وَالْغِنَى."]
+];
+
+function renderCategory(name){
+ let arr=[];
+ if(name==="أذكار الصباح")arr=morning;
+ if(name==="أذكار المساء")arr=evening;
+ if(name==="أذكار النوم")arr=sleep;
+ if(name==="أذكار الاستيقاظ")arr=wake;
+ if(name==="أذكار متنوعة")arr=data.customDhikr.map(x=>[x.title,x.body,""]);
+ const list=document.getElementById("adhkarList");
+ list.innerHTML="<h2>"+name+"</h2>";
+ arr.forEach((x,i)=>list.appendChild(makeItem(x[0],x[1],x[2]||"",x[0])));
+ document.querySelectorAll("nav button")[1].click();
+}
+
+function makeItem(title,body,repeat,raw){
+ const div=document.createElement("div");
+ div.className="item";
+ const strong=document.createElement("strong");
+ strong.textContent=title;
+ const p=document.createElement("p");
+ p.textContent=body;
+ const small=document.createElement("div");
+ small.className="small";
+ small.textContent=repeat;
+ const actions=document.createElement("div");
+ actions.className="actions";
+ const fav=document.createElement("button");
+ fav.className="btn";
+ fav.textContent=data.favorites.includes(title)?"★ إزالة":"☆ المفضلة";
+ fav.onclick=()=>toggleFavorite(title);
+ const counter=document.createElement("button");
+ counter.className="btn primary";
+ counter.textContent="استخدم في العداد";
+ counter.onclick=()=>{
+  data.selected=raw||title;
+  update();
+  document.querySelectorAll("nav button")[0].click();
+ };
+ const copy=document.createElement("button");
+ copy.className="btn";
+ copy.textContent="نسخ";
+ copy.onclick=()=>copyText(title+"\n"+body);
+ actions.append(fav,counter,copy);
+ div.append(strong,p,small,actions);
+ return div;
+}
+
+function renderDuas(){
+ const box=document.getElementById("duaList");
+ box.innerHTML="";
+ [...duas,...data.customDuas.map(x=>[x.title,x.body])].forEach(x=>{
+  box.appendChild(makeItem(x[0],x[1],""));
+ });
+}
+
+function addNew(type){
+ const title=prompt("اكتب اسم الذكر أو الدعاء:");
+ if(!title||!title.trim())return;
+ const body=prompt("اكتب النص أو الشرح:")||"";
+ const item={title:title.trim(),body:body.trim()};
+ if(type==="dhikr")data.customDhikr.push(item);
+ else data.customDuas.push(item);
+ save();
+ toast("تمت الإضافة بنجاح");
+ if(type==="dua")renderDuas();
+}
+
+function toggleFavorite(title){
+ if(data.favorites.includes(title)){
+  data.favorites=data.favorites.filter(x=>x!==title);
+ }else{
+  data.favorites.push(title);
+ }
+ save();
+ toast("تم تحديث المفضلة");
+}
+
+function renderFavorites(){
+ const box=document.getElementById("favoriteList");
+ box.innerHTML="";
+ if(!data.favorites.length){
+  box.textContent="لم تضف أي ذكر للمفضلة بعد.";
+  return;
+ }
+ data.favorites.forEach(title=>{
+  const found=[...morning,...evening,...sleep,...wake,...duas].find(x=>x[0]===title);
+  const custom=[...data.customDhikr,...data.customDuas].find(x=>x.title===title);
+  const body=found?found[1]:(custom?custom.body:"");
+  box.appendChild(makeItem(title,body,""));
+ });
+}
+
+function renderStats(){
+ const h=data.history;
+ const today=h[todayKey()]||0;
+ const d=new Date();
+ const prefix=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+ let month=0,week=0;
+ Object.keys(h).forEach(k=>{
+  if(k.startsWith(prefix))month+=h[k];
+ });
+ let html="";
+ for(let i=0;i<7;i++){
+  const date=new Date();
+  date.setDate(date.getDate()-i);
+  const key=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
+  const value=h[key]||0;
+  week+=value;
+  html+="<div class='stat'><span>"+date.toLocaleDateString("ar",{weekday:"long",day:"numeric",month:"numeric"})+"</span><strong>"+value+"</strong></div>";
+ }
+ document.getElementById("sTotal").textContent=data.total;
+ document.getElementById("sToday").textContent=today;
+ document.getElementById("sWeek").textContent=week;
+ document.getElementById("sMonth").textContent=month;
+ document.getElementById("weekList").innerHTML=html;
+}
+
+function resetStats(){
+ if(!confirm("هل تريد حذف جميع الإحصائيات؟"))return;
+ data.total=0;
+ data.history={};
+ data.count=0;
+ update();
+ renderStats();
+ toast("تم حذف الإحصائيات");
+}
+
+function shareStats(){
+ const text="إحصائياتي في تطبيق سُبْحَة\nإجمالي التسبيحات: "+data.total+"\nتسبيحات اليوم: "+(data.history[todayKey()]||0);
+ if(navigator.share)navigator.share({text});
+ else copyText(text);
+}
+
+function copyText(text){
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(text).then(()=>toast("تم النسخ"));
+ }else{
+  const t=document.createElement("textarea");
+  t.value=text;document.body.appendChild(t);t.select();
+  document.execCommand("copy");t.remove();toast("تم النسخ");
+ }
+}
+
+function saveReminder(){
+ data.morningTime=document.getElementById("morningTime").value||"07:00";
+ data.eveningTime=document.getElementById("eveningTime").value||"17:00";
+ save();
+ toast("تم حفظ أوقات التذكير");
+}
+
+async function enableNotifications(){
+ if(!("Notification" in window)){
+  toast("المتصفح لا يدعم الإشعارات");
+  return;
+ }
+ const permission=await Notification.requestPermission();
+ if(permission==="granted"){
+  toast("تم السماح بالإشعارات");
+  checkReminders();
+ }else toast("لم يتم السماح بالإشعارات");
+}
+
+function checkReminders(){
+ if(!("Notification" in window)||Notification.permission!=="granted")return;
+ const now=new Date();
+ const hm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+ const day=todayKey();
+ if(hm===data.morningTime&&localStorage.getItem("morningNotice")!==day){
+  new Notification("أذكار الصباح",{body:"ابدأ يومك بذكر الله 🌿"});
+  localStorage.setItem("morningNotice",day);
+ }
+ if(hm===data.eveningTime&&localStorage.getItem("eveningNotice")!==day){
+  new Notification("أذكار المساء",{body:"اجعل مساءك عامراً بذكر الله 🌿"});
+  localStorage.setItem("eveningNotice",day);
+ }
+}
+
+function exportData(){
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download="sibha-backup.json";a.click();
+ URL.revokeObjectURL(url);
+}
+
+function importData(event){
+ const file=event.target.files[0];
+ if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const imported=JSON.parse(reader.result);
+   data={...defaults,...imported};
+   save();update();toast("تم استيراد النسخة الاحتياطية");
+   location.reload();
+  }catch(e){toast("الملف غير صالح");}
+ };
+ reader.readAsText(file);
+}
+
+if(data.theme==="light")document.body.classList.add("light");
+document.getElementById("morningTime").value=data.morningTime;
+document.getElementById("eveningTime").value=data.eveningTime;
+renderDuas();
+update();
+setInterval(checkReminders,30000);
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(err => console.log("SW registration failed:", err));
+  });
+}
+</script>
+</body>
+</html>
